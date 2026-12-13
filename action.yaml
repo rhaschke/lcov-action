@@ -7,11 +7,11 @@ inputs:
   workdir:
     description: "Working directory to run lcov on (default: current dir)"
     required: false
+  lcov_args:
+    description: "Arguments to pass to every lcov call (capture, extract, remove, list)"
+    required: false
   lcov_capture_args:
     description: "Additional arguments to pass to lcov capture"
-    required: false
-  lcov_args:
-    description: "Additional arguments to pass to every lcov call (capture, extract, remove, list)"
     required: false
   output:
     description: "Desired output file location (default: workdir/coverage.info)"
