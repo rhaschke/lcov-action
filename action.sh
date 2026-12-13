@@ -18,7 +18,7 @@ function run_docker {
   echo "Using docker image: $DOCKER"
   docker run --rm -t -v "$DIR_THIS":/lcov -v "$BASEDIR":"$BASEDIR" \
          -v "$WORKDIR":"$WORKDIR" -w "$WORKDIR" \
-         -e OUTPUT -e IN_DOCKER=1 -e LCOV_CAPTURE_ARGS "$DOCKER" /lcov/action.sh "$@"
+         -e OUTPUT -e IN_DOCKER=1 -e LCOV_CAPTURE_ARGS -e LCOV_ARGS "$DOCKER" /lcov/action.sh "$@"
   exit $?
 }
 
@@ -35,19 +35,23 @@ shift 3
 echo "Running on dir: $PWD"
 echo "Writing to: $OUTPUT"
 
-# turn input string into an array
+# turn input strings into arrays
 eval "LCOV_CAPTURE_ARGS=(${LCOV_CAPTURE_ARGS})"
 echo "lcov --capture args:" "${LCOV_CAPTURE_ARGS[@]}"
+# lcov 2.x checks tracefile consistency whenever it reads one, so options like
+# --ignore-errors must reach every call, not only the capture
+eval "LCOV_ARGS=(${LCOV_ARGS})"
+echo "lcov args (all calls):" "${LCOV_ARGS[@]}"
 
 step "" sudo apt-get -qq update
 step "" sudo apt-get install -q -y lcov
 
-step "Capture coverage info" lcov --quiet --capture "${LCOV_CAPTURE_ARGS[@]}" --directory "$PWD" --output-file "$OUTPUT"
+step "Capture coverage info" lcov --quiet --capture "${LCOV_ARGS[@]}" "${LCOV_CAPTURE_ARGS[@]}" --directory "$PWD" --output-file "$OUTPUT"
 
-step "Extract repository files" lcov --quiet --extract "$OUTPUT" "$PWD/*" --output-file "$OUTPUT"
+step "Extract repository files" lcov --quiet --extract "$OUTPUT" "$PWD/*" "${LCOV_ARGS[@]}" --output-file "$OUTPUT"
 
 if [ -n "$*" ]; then
-  step "Remove files matching: $* " lcov --quiet --remove "$OUTPUT" "$@" --output-file "$OUTPUT"
+  step "Remove files matching: $* " lcov --quiet --remove "$OUTPUT" "$@" "${LCOV_ARGS[@]}" --output-file "$OUTPUT"
 fi
 
-step "List coverage data" lcov --list "$OUTPUT"
+step "List coverage data" lcov --list "$OUTPUT" "${LCOV_ARGS[@]}"
